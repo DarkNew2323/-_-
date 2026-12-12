@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: cherv-ia-web
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_ID
+        sync: false
+      - key: EROS_API_KEY
+        sync: false
+      - key: EROS_BASE_URL
+        value: https://eros-ai.onrender.com
+      - key: EROS_MODEL
+        sync: false
+      - key: USDT_BEP20_WALLET
+        sync: false
+      - key: LEMON_QR_URL
+        value: https://cdn.imagetourls.com/uploads/tyImg/nZvSAY4d.jpg
+      - key: USD_TO_PEN
+        value: "3.47"
+      - key: SUPPORT_USERNAME
+        value: Russuport
