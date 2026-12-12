@@ -332,6 +332,51 @@ a { color: #f08a7f; }
   overflow-wrap: anywhere;
 }
 
+/* PANEL DE MEMBRESÍA Y CONSUMO */
+
+.membership-card {
+  background: linear-gradient(130deg,#291010,#170c12);
+  border: 1px solid #71302d;
+  border-radius: 16px;
+  padding: 18px;
+  margin: 14px 0;
+}
+
+.membership-card h3 {
+  margin-top: 0;
+}
+
+.membership-number {
+  font-size: 30px;
+  font-weight: 900;
+  color: #f08a7f;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.progress-track {
+  height: 10px;
+  background: #351d1d;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg,#8e211e,#e64d43);
+  border-radius: 20px;
+  transition: width .3s ease;
+}
+
+.membership-details {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #b88b88;
+  font-size: 12px;
+}
+
 @media(max-width:760px) {
   .layout { grid-template-columns: 1fr; }
 
@@ -495,7 +540,7 @@ function setAuthMode(mode) {
 $("#loginMode").onclick = () => setAuthMode("login");
 $("#registerMode").onclick = () => setAuthMode("register");
 
-// Recupera la sesión cuando el usuario actualiza la página.
+// Recuperar sesión existente.
 async function restoreSession() {
   try {
     me = await api("/api/me");
@@ -506,7 +551,7 @@ async function restoreSession() {
   }
 }
 
-// Login para usuarios existentes y registro para usuarios nuevos.
+// Login y registro.
 $("#loginForm").onsubmit = async event => {
   event.preventDefault();
 
@@ -520,16 +565,16 @@ $("#loginForm").onsubmit = async event => {
 
   try {
     const formData = new FormData(form);
+
     const endpoint = authMode === "login"
       ? "/api/login"
       : "/api/register";
 
-    me = await api(endpoint, {
+    await api(endpoint, {
       method: "POST",
       body: formData
     });
 
-    // Consulta el estado real de la cuenta y membresía.
     me = await api("/api/me");
     showApp();
 
@@ -558,6 +603,7 @@ function esc(value) {
   }[char]));
 }
 
+// Comprobar el estado de membresía.
 function membershipStatus() {
   const membership = me?.membership;
 
@@ -568,17 +614,21 @@ function membershipStatus() {
     };
   }
 
-  if (membership.ends_at &&
-      new Date(membership.ends_at) <= new Date()) {
+  if (
+    membership.ends_at &&
+    new Date(membership.ends_at) <= new Date()
+  ) {
     return {
       active: false,
       message: "Tu membresía ha expirado."
     };
   }
 
-  if (membership.messages_left !== null &&
-      membership.messages_left !== undefined &&
-      Number(membership.messages_left) <= 0) {
+  if (
+    membership.messages_left !== null &&
+    membership.messages_left !== undefined &&
+    Number(membership.messages_left) <= 0
+  ) {
     return {
       active: false,
       message: "Has utilizado todos los mensajes de tu paquete."
@@ -589,6 +639,112 @@ function membershipStatus() {
     active: true,
     message: "Tu membresía está activa."
   };
+}
+
+// Panel visual de consumo.
+function membershipPanel() {
+  const m = me?.membership;
+
+  if (!m || !m.active) {
+    return `
+      <section class="membership-card">
+        <h3>MI MEMBRESÍA</h3>
+        <span class="pill">SIN MEMBRESÍA</span>
+        <div class="membership-number">Sin acceso</div>
+        <p class="muted">
+          Activa un plan para utilizar la inteligencia artificial.
+        </p>
+        <button class="primary" id="membershipBuy">
+          VER PLANES
+        </button>
+      </section>
+    `;
+  }
+
+  const plan = plans.find(p => p[0] === m.plan_code);
+  const unlimited = m.messages_left === null;
+
+  if (unlimited) {
+    const end = m.ends_at ? new Date(m.ends_at) : null;
+
+    const remainingDays = end
+      ? Math.max(
+          0,
+          Math.ceil((end.getTime() - Date.now()) / 86400000)
+        )
+      : null;
+
+    return `
+      <section class="membership-card">
+        <h3>MI MEMBRESÍA</h3>
+        <span class="pill">ACTIVA</span>
+        <div class="membership-number">ILIMITADO</div>
+        <p class="muted">${esc(plan?.[1] || m.plan_code)}</p>
+
+        <div class="membership-details">
+          <span>Días restantes</span>
+          <strong>
+            ${remainingDays === null ? "Sin fecha de vencimiento" : remainingDays}
+          </strong>
+        </div>
+
+        ${end ? `
+          <p class="muted">
+            Fecha de vencimiento:
+            ${end.toLocaleDateString("es-PE")}
+          </p>
+        ` : ""}
+      </section>
+    `;
+  }
+
+  const totals = {
+    msg_30: 30,
+    msg_70: 70,
+    msg_300: 300
+  };
+
+  const total = totals[m.plan_code];
+  const remaining = Math.max(0, Number(m.messages_left));
+
+  const used = total !== undefined
+    ? Math.max(0, total - remaining)
+    : null;
+
+  const percentage = total
+    ? Math.min(100, Math.max(0, (remaining / total) * 100))
+    : 0;
+
+  return `
+    <section class="membership-card">
+      <h3>MI MEMBRESÍA</h3>
+      <span class="pill">ACTIVA</span>
+
+      <p class="muted">${esc(plan?.[1] || m.plan_code)}</p>
+
+      <div class="membership-number">
+        ${remaining} restantes
+      </div>
+
+      ${total !== undefined ? `
+        <div class="progress-track">
+          <div class="progress-fill"
+               style="width:${percentage}%"></div>
+        </div>
+
+        <div class="membership-details">
+          <span>${used} utilizados</span>
+          <span>${total} contratados</span>
+        </div>
+      ` : `
+        <p class="muted">Saldo disponible: ${remaining}</p>
+      `}
+
+      <p class="muted">
+        Se descuenta 1 mensaje por respuesta correcta de IA.
+      </p>
+    </section>
+  `;
 }
 
 function nav(activePage) {
@@ -623,6 +779,8 @@ function render(page) {
         </button>
       </section>
 
+      ${membershipPanel()}
+
       <div class="grid">
         <div class="stat">
           Tu acceso
@@ -647,6 +805,9 @@ function render(page) {
     $("#openChat").onclick = () => render("Chat IA");
     $("#openPlans").onclick = () => render("Membresías");
     $("#openTools").onclick = () => render("Herramientas");
+
+    const buy = $("#membershipBuy");
+    if (buy) buy.onclick = () => render("Membresías");
   }
 
   else if (page === "Chat IA") {
@@ -655,7 +816,9 @@ function render(page) {
         <section class="panel">
           <h2>Acceso restringido</h2>
           <p class="muted">${esc(membership.message)}</p>
-          <p>Necesitas activar una membresía para utilizar el asistente.</p>
+          <p>
+            Necesitas activar una membresía para utilizar el asistente.
+          </p>
           <button class="primary" id="activateMembership">
             ACTIVAR MEMBRESÍA
           </button>
@@ -667,20 +830,31 @@ function render(page) {
     }
 
     content.innerHTML = `
+      ${membershipPanel()}
+
       <section class="panel">
         <h2>Asistente ЧЕРВЬ_ИЯ</h2>
-        <p class="muted">Chat privado conectado al servicio de IA.</p>
+        <p class="muted">
+          Chat privado conectado al servicio de IA.
+        </p>
 
         <div id="chatbox" class="chatbox">
-          <div class="bubble">Hola. ¿En qué puedo ayudarte?</div>
+          <div class="bubble">
+            Hola. ¿En qué puedo ayudarte?
+          </div>
         </div>
 
         <form id="chatForm" class="row message-row"
               style="margin-top:10px">
-          <input class="chatinput" name="message"
-                 placeholder="Escribe tu pregunta..." required
+          <input class="chatinput"
+                 name="message"
+                 placeholder="Escribe tu pregunta..."
+                 required
                  maxlength="4000">
-          <button class="primary" type="submit">Enviar</button>
+
+          <button class="primary" type="submit">
+            Enviar
+          </button>
         </form>
 
         <p id="chatStatus" class="muted"></p>
@@ -705,23 +879,29 @@ function render(page) {
       try {
         const result = await api("/api/chat", {
           method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({message: question})
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: question
+          })
         });
 
-        addBubble(result.answer || "La IA no devolvió contenido.");
+        addBubble(
+          result.answer || "La IA no devolvió contenido."
+        );
 
-        // Actualiza el saldo después de cada respuesta.
+        // Consultar saldo actualizado después de la respuesta.
         me = await api("/api/me");
 
-        if (!membershipStatus().active) {
-          render("Chat IA");
-        }
+        // Redibujar el panel con el nuevo saldo.
+        render("Chat IA");
 
       } catch (error) {
         addBubble("Error: " + error.message);
       } finally {
-        sendButton.disabled = false;
+        const currentButton = $("#chatForm")?.querySelector("button");
+        if (currentButton) currentButton.disabled = false;
       }
     };
   }
@@ -735,7 +915,12 @@ function render(page) {
         </p>
 
         <div class="grid">
-          ${["Asistente IA","Centro de consultas","Utilidades","Documentación"].map(item => `
+          ${[
+            "Asistente IA",
+            "Centro de consultas",
+            "Utilidades",
+            "Documentación"
+          ].map(item => `
             <div class="stat">
               ${esc(item)}
               <p class="muted">Próximamente</p>
@@ -749,7 +934,9 @@ function render(page) {
   else if (page === "Membresías") {
     content.innerHTML = `
       <h2>Membresías</h2>
-      <p class="muted">Selecciona un plan para continuar.</p>
+      <p class="muted">
+        Selecciona un plan para continuar.
+      </p>
 
       <div class="grid">
         ${plans.map(plan => `
@@ -757,7 +944,8 @@ function render(page) {
             <h3>${esc(plan[1])}</h3>
             <strong>${esc(plan[2])}</strong>
             <p class="muted">${esc(plan[3])}</p>
-            <button class="primary" data-plan="${esc(plan[0])}">
+            <button class="primary"
+                    data-plan="${esc(plan[0])}">
               Seleccionar
             </button>
           </div>
@@ -783,22 +971,38 @@ function render(page) {
       <section class="panel">
         <h2>Mi perfil</h2>
         <p>Usuario: <b>${esc(me.username)}</b></p>
-        <p class="muted">Acceso vinculado al navegador actual.</p>
+        <p class="muted">
+          Acceso vinculado al navegador actual.
+        </p>
         <p class="muted">${esc(membership.message)}</p>
+      </section>
+
+      ${membershipPanel()}
+
+      <section class="panel">
         <button id="logoutButton">Cerrar sesión</button>
       </section>
     `;
 
     $("#logoutButton").onclick = logout;
+
+    const buy = $("#membershipBuy");
+    if (buy) buy.onclick = () => render("Membresías");
   }
 }
 
 function addBubble(text, isMe = false) {
   const bubble = document.createElement("div");
+
   bubble.className = "bubble" + (isMe ? " me" : "");
   bubble.textContent = String(text ?? "");
-  $("#chatbox").append(bubble);
-  $("#chatbox").scrollTop = $("#chatbox").scrollHeight;
+
+  const chatbox = $("#chatbox");
+
+  if (!chatbox) return;
+
+  chatbox.append(bubble);
+  chatbox.scrollTop = chatbox.scrollHeight;
 }
 
 function choosePlan(code) {
@@ -806,6 +1010,10 @@ function choosePlan(code) {
   paymentId = null;
   render("Pago");
 }
+
+// =========================================================
+// PAGOS
+// =========================================================
 
 async function paymentView(content) {
   const plan = plans.find(item => item[0] === selectedPlan);
@@ -817,6 +1025,7 @@ async function paymentView(content) {
         <button id="backPlans">Volver a membresías</button>
       </section>
     `;
+
     $("#backPlans").onclick = () => render("Membresías");
     return;
   }
@@ -861,7 +1070,9 @@ async function paymentView(content) {
     try {
       const result = await api("/api/payment", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify({
           plan_code: selectedPlan,
           method: $("#method").value
@@ -873,12 +1084,16 @@ async function paymentView(content) {
       if (result.method === "LemonCash") {
         $("#paymentInfo").innerHTML = `
           <p>Realiza el pago con LemonCash.</p>
-          ${result.lemon_qr_url
-            ? `<p><a href="${esc(result.lemon_qr_url)}"
-                   target="_blank" rel="noopener noreferrer">
-                   Abrir código QR
-                 </a></p>`
-            : "<p>QR no configurado.</p>"
+          ${
+            result.lemon_qr_url
+              ? `<p>
+                  <a href="${esc(result.lemon_qr_url)}"
+                     target="_blank"
+                     rel="noopener noreferrer">
+                    Abrir código QR
+                  </a>
+                </p>`
+              : "<p>QR no configurado.</p>"
           }
         `;
       } else {
@@ -905,13 +1120,17 @@ async function paymentView(content) {
 
     try {
       if (!paymentId) {
-        throw new Error("Primero crea la solicitud de pago.");
+        throw new Error(
+          "Primero crea la solicitud de pago."
+        );
       }
 
       const file = $("#proof").files[0];
 
       if (!file) {
-        throw new Error("Selecciona el comprobante.");
+        throw new Error(
+          "Selecciona el comprobante."
+        );
       }
 
       const formData = new FormData();
@@ -935,6 +1154,10 @@ async function paymentView(content) {
   };
 }
 
+// =========================================================
+// HISTORIAL
+// =========================================================
+
 async function historyView(content) {
   content.innerHTML = `
     <section class="panel">
@@ -950,23 +1173,32 @@ async function historyView(content) {
       <section class="panel">
         <h2>Historial de pagos</h2>
 
-        ${result.payments.length
-          ? result.payments.map(payment => `
-            <div class="stat" style="margin-bottom:10px">
-              Pago #${esc(payment.id)} · ${esc(payment.plan_code)}
-              <p class="muted">
-                ${esc(payment.method)} · ${esc(payment.status)}
-              </p>
-              ${payment.proof_name
-                ? `<p class="muted">Comprobante: ${esc(payment.proof_name)}</p>`
-                : ""
-              }
-            </div>
-          `).join("")
-          : "<p class='muted'>Todavía no tienes pagos.</p>"
+        ${
+          result.payments.length
+            ? result.payments.map(payment => `
+                <div class="stat" style="margin-bottom:10px">
+                  Pago #${esc(payment.id)} ·
+                  ${esc(payment.plan_code)}
+
+                  <p class="muted">
+                    ${esc(payment.method)} ·
+                    ${esc(payment.status)}
+                  </p>
+
+                  ${
+                    payment.proof_name
+                      ? `<p class="muted">
+                          Comprobante: ${esc(payment.proof_name)}
+                        </p>`
+                      : ""
+                  }
+                </div>
+              `).join("")
+            : "<p class='muted'>Todavía no tienes pagos.</p>"
         }
       </section>
     `;
+
   } catch (error) {
     content.innerHTML = `
       <section class="panel">
@@ -977,9 +1209,15 @@ async function historyView(content) {
   }
 }
 
+// =========================================================
+// CERRAR SESIÓN
+// =========================================================
+
 async function logout() {
   try {
-    await api("/api/logout", {method: "POST"});
+    await api("/api/logout", {
+      method: "POST"
+    });
   } catch (error) {
     console.error("Error al cerrar sesión:", error);
   }
@@ -987,7 +1225,7 @@ async function logout() {
   location.reload();
 }
 
-// Recuperar sesión al abrir o actualizar la página.
+// Recuperar sesión al abrir la página.
 restoreSession();
 </script>
 </body>
