@@ -1,0 +1,698 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090707">
+<title>ЧЕРВЬ_ИЯ · Private Network</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --red: #e64d43;
+  --line: #542321;
+  --muted: #b88b88;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #080707;
+  color: #f3e8e7;
+  font: 15px Inter, system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+body:before {
+  content: "";
+  position: fixed;
+  inset: -30%;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse at 20% 30%, #4a1010aa, transparent 38%),
+    radial-gradient(ellipse at 80% 70%, #35103aaa, transparent 35%),
+    radial-gradient(ellipse at 50% 50%, #240909, transparent 55%);
+  animation: drift 13s ease-in-out infinite alternate;
+}
+
+body:after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(#d54a3b55 1px, transparent 1px);
+  background-size: 43px 43px;
+  opacity: .25;
+  animation: embers 18s linear infinite;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(5%,3%) scale(1.12);
+    filter: hue-rotate(22deg);
+  }
+}
+
+@keyframes embers {
+  to { background-position: 0 -300px; }
+}
+
+button, input, select { font: inherit; }
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 14px;
+  background: #241010;
+  color: #f6e6e5;
+}
+
+button.primary {
+  background: linear-gradient(120deg,#8e211e,#d4463c);
+  border: 0;
+  font-weight: 800;
+}
+
+.shell {
+  max-width: 1180px;
+  margin: auto;
+  padding: 18px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  background: #170b0bea;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  position: sticky;
+  top: 10px;
+  z-index: 3;
+  backdrop-filter: blur(12px);
+}
+
+.brand {
+  font-weight: 900;
+  letter-spacing: 2px;
+  font-size: 21px;
+}
+
+.sub {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.pill {
+  border: 1px solid #63302d;
+  border-radius: 99px;
+  padding: 6px 10px;
+  color: #efaaa4;
+  font-size: 11px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.side, .panel, .card {
+  background: #140e0eea;
+  border: 1px solid #3e2020;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.side {
+  height: max-content;
+  position: sticky;
+  top: 90px;
+}
+
+.nav {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 5px 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+.nav.active, .nav:hover {
+  background: #391515;
+  border-color: #71332e;
+}
+
+.hero {
+  background: linear-gradient(125deg,#351010,#160c12 65%,#24102a);
+  border: 1px solid #71302d;
+  border-radius: 18px;
+  padding: 25px;
+  margin-bottom: 15px;
+}
+
+.hero h1 {
+  font-size: clamp(26px,5vw,44px);
+  margin: 10px 0;
+}
+
+.muted { color: var(--muted); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+}
+
+.stat {
+  padding: 17px;
+  background: #1b1212;
+  border: 1px solid #3c2222;
+  border-radius: 13px;
+}
+
+.stat b {
+  display: block;
+  font-size: 23px;
+  margin-top: 6px;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0;
+}
+
+.field label {
+  font-size: 11px;
+  color: #d3aaa7;
+  letter-spacing: 1px;
+}
+
+.field input, .field select, .chatinput {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #5a302d;
+  border-radius: 10px;
+  background: #0d0909;
+  color: #fff;
+  outline: none;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.row > * { flex: 1; }
+
+.login {
+  max-width: 460px;
+  margin: 8vh auto;
+  padding: 26px;
+  background: #130b0bf2;
+  border: 1px solid #71302d;
+  border-radius: 20px;
+  box-shadow: 0 20px 90px #0009;
+}
+
+.logo {
+  width: 90px;
+  height: 90px;
+  margin: auto;
+  border: 1px solid #85352f;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 38px;
+  background: radial-gradient(#5c1717,#160909);
+  box-shadow: 0 0 50px #8d1e1e55;
+}
+
+.center { text-align: center; }
+
+.chatbox {
+  height: 330px;
+  overflow: auto;
+  background: #0c0909;
+  border: 1px solid #3c2222;
+  border-radius: 13px;
+  padding: 12px;
+}
+
+.bubble {
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: #251414;
+  margin: 8px 0;
+  max-width: 85%;
+  white-space: pre-wrap;
+}
+
+.bubble.me {
+  margin-left: auto;
+  background: #501b1b;
+}
+
+.plan {
+  border: 1px solid #482626;
+  border-radius: 13px;
+  padding: 16px;
+  background: #191010;
+}
+
+.plan strong {
+  font-size: 23px;
+  color: #f08a7f;
+}
+
+.hide { display: none; }
+
+.foot {
+  text-align: center;
+  color: #806c6a;
+  font-size: 11px;
+  padding: 20px;
+}
+
+@media(max-width:760px) {
+  .layout { grid-template-columns: 1fr; }
+
+  .side {
+    position: static;
+    display: flex;
+    overflow: auto;
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .nav {
+    white-space: nowrap;
+    width: auto;
+  }
+
+  .shell { padding: 9px; }
+  .top { top: 5px; }
+  .grid { grid-template-columns: 1fr; }
+
+  .login {
+    margin: 7vh 10px;
+    padding: 20px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="shell">
+
+<header class="top">
+  <div>
+    <div class="brand">☠ ЧЕРВЬ_ИЯ</div>
+    <div class="sub">PRIVATE NETWORK</div>
+  </div>
+  <span id="status" class="pill">PRIVATE ACCESS</span>
+</header>
+
+<section id="login" class="login">
+  <div class="center">
+    <div class="logo">☠</div>
+    <h1>ЧЕРВЬ_ИЯ</h1>
+    <p class="sub">NO INVITATION · NO ACCESS</p>
+    <p class="muted">Tu acceso comienza con una invitación privada.</p>
+  </div>
+
+  <form id="loginForm">
+    <div class="field">
+      <label>ALIAS</label>
+      <input name="username" required minlength="2"
+             placeholder="Tu nombre o alias">
+    </div>
+
+    <div class="field">
+      <label>CLAVE DE INVITACIÓN</label>
+      <input name="invite_code" required
+             placeholder="CH-XXXX-XXXX">
+    </div>
+
+    <label class="muted">
+      <input type="checkbox" required checked>
+      Vincular este navegador a mi cuenta
+    </label>
+
+    <button class="primary" style="width:100%;margin-top:18px">
+      ENTRAR AL SISTEMA →
+    </button>
+
+    <p id="loginError" class="muted"></p>
+  </form>
+
+  <p class="center muted" style="font-size:11px">
+    Invitación individual · Un dispositivo
+  </p>
+</section>
+
+<section id="app" class="hide">
+  <div class="layout">
+    <aside class="side" id="nav"></aside>
+    <main id="content"></main>
+  </div>
+</section>
+
+<footer class="foot">ЧЕРВЬ_ИЯ · PRIVATE NETWORK</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+
+let me = null;
+let selectedPlan = "unlimited_15";
+let paymentId = null;
+
+const plans = [
+  ["unlimited_15","Ilimitado 15 días","$20","Acceso ilimitado durante 15 días"],
+  ["unlimited_30","Ilimitado 30 días","$40","Acceso ilimitado durante 30 días"],
+  ["unlimited_offer","Oferta ilimitada 30 días","$80","Membresía especial de 30 días"],
+  ["msg_30","30 mensajes","$5","Paquete de 30 mensajes"],
+  ["msg_70","70 mensajes","$10","Paquete de 70 mensajes"],
+  ["msg_300","300 mensajes","$20","Paquete de 300 mensajes"]
+];
+
+const pages = [
+  ["Inicio","▦"],
+  ["Chat IA","✉"],
+  ["Herramientas","⌘"],
+  ["Membresías","♛"],
+  ["Historial","◷"],
+  ["Mi perfil","♙"]
+];
+
+async function api(url,opts={}) {
+  let r = await fetch(url,opts);
+  let d = await r.json().catch(() => ({detail:"Respuesta inválida"}));
+  if (!r.ok) throw Error(d.detail || "Error");
+  return d;
+}
+
+$("#loginForm").onsubmit = async e => {
+  e.preventDefault();
+  $("#loginError").textContent = "Verificando invitación…";
+
+  try {
+    let d = await api("/api/register", {
+      method:"POST",
+      body:new FormData(e.target)
+    });
+
+    me = d;
+    showApp();
+  } catch(err) {
+    $("#loginError").textContent = err.message;
+  }
+};
+
+function showApp() {
+  $("#login").classList.add("hide");
+  $("#app").classList.remove("hide");
+  $("#status").textContent = "ONLINE";
+  render("Inicio");
+}
+
+function nav(active) {
+  $("#nav").innerHTML = pages.map(([p,i]) =>
+    `<button class="nav ${p===active?"active":""}" data-page="${p}">${i} ${p}</button>`
+  ).join("");
+
+  $("#nav").querySelectorAll("button").forEach(b => {
+    b.onclick = () => render(b.dataset.page);
+  });
+}
+
+function render(p) {
+  nav(p);
+  let c = $("#content");
+
+  if (p === "Inicio") {
+    c.innerHTML = `
+      <section class="hero">
+        <span class="pill">DARK NETWORK</span>
+        <h1>Bienvenido, ${esc(me.username)}</h1>
+        <p class="muted">Tu centro privado de inteligencia, herramientas y servicios.</p>
+        <button class="primary" onclick="render('Chat IA')">Abrir chat IA →</button>
+      </section>
+
+      <div class="grid">
+        <div class="stat">
+          Tu acceso<b>Activo</b>
+          <span class="muted">Cuenta privada</span>
+        </div>
+        <div class="stat">
+          Membresía<b>Consultar</b>
+          <span class="muted">Estado de tu plan</span>
+        </div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <h3>Accesos rápidos</h3>
+        <button onclick="render('Membresías')">Ver membresías</button>
+        <button onclick="render('Herramientas')">Herramientas</button>
+      </section>`;
+  }
+
+  else if (p === "Chat IA") {
+    c.innerHTML = `
+      <section class="panel">
+        <h2>Asistente ЧЕРВЬ_ИЯ</h2>
+        <p class="muted">Chat privado conectado al servicio de IA.</p>
+        <div id="chatbox" class="chatbox">
+          <div class="bubble">Hola. ¿En qué puedo ayudarte?</div>
+        </div>
+
+        <form id="chatForm" class="row" style="margin-top:10px">
+          <input class="chatinput" name="message"
+                 placeholder="Escribe tu pregunta…" required>
+          <button class="primary">Enviar</button>
+        </form>
+      </section>`;
+
+    $("#chatForm").onsubmit = async e => {
+      e.preventDefault();
+
+      let f = new FormData(e.target);
+      let q = f.get("message");
+
+      addBubble(q,true);
+      e.target.reset();
+
+      try {
+        let d = await api("/api/chat", {
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({message:q})
+        });
+
+        addBubble(d.answer);
+      } catch(err) {
+        addBubble("Error: " + err.message);
+      }
+    };
+  }
+
+  else if (p === "Herramientas") {
+    c.innerHTML = `
+      <section class="panel">
+        <h2>Centro de herramientas</h2>
+        <p class="muted">Servicios que se habilitarán en tu plataforma.</p>
+
+        <div class="grid">
+          ${["Asistente IA","Centro de consultas","Utilidades","Documentación"].map(x =>
+            `<div class="stat">${x}<p class="muted">Próximamente</p></div>`
+          ).join("")}
+        </div>
+      </section>`;
+  }
+
+  else if (p === "Membresías") {
+    c.innerHTML = `
+      <h2>Membresías</h2>
+      <p class="muted">Selecciona un plan para continuar.</p>
+
+      <div class="grid">
+        ${plans.map(x => `
+          <div class="plan">
+            <h3>${x[1]}</h3>
+            <strong>${x[2]}</strong>
+            <p class="muted">${x[3]}</p>
+            <button class="primary" onclick="choosePlan('${x[0]}')">
+              Seleccionar
+            </button>
+          </div>
+        `).join("")}
+      </div>`;
+  }
+
+  else if (p === "Pago") {
+    paymentView(c);
+  }
+
+  else if (p === "Historial") {
+    historyView(c);
+  }
+
+  else if (p === "Mi perfil") {
+    c.innerHTML = `
+      <section class="panel">
+        <h2>Mi perfil</h2>
+        <p>Usuario: <b>${esc(me.username)}</b></p>
+        <p class="muted">Acceso vinculado al navegador actual.</p>
+        <button onclick="logout()">Cerrar sesión</button>
+      </section>`;
+  }
+}
+
+function addBubble(t,me=false) {
+  let b = document.createElement("div");
+  b.className = "bubble" + (me ? " me" : "");
+  b.textContent = t;
+  $("#chatbox").append(b);
+  $("#chatbox").scrollTop = $("#chatbox").scrollHeight;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g,c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function choosePlan(code) {
+  selectedPlan = code;
+  render("Pago");
+}
+
+async function paymentView(c) {
+  await api("/api/config");
+
+  let p = plans.find(x => x[0] === selectedPlan);
+
+  c.innerHTML = `
+    <section class="panel">
+      <h2>Completar compra</h2>
+      <h3>${p[1]} · ${p[2]}</h3>
+
+      <div class="field">
+        <label>MÉTODO DE PAGO</label>
+        <select id="method">
+          <option>LemonCash</option>
+          <option>USDT BEP20</option>
+        </select>
+      </div>
+
+      <div id="paymentInfo" class="stat">
+        Selecciona tu método y pulsa continuar.
+      </div>
+
+      <button class="primary" id="createPayment">Continuar</button>
+
+      <div class="field">
+        <label>COMPROBANTE (JPG, PNG, WEBP O PDF)</label>
+        <input id="proof" type="file"
+               accept=".jpg,.jpeg,.png,.webp,.pdf">
+      </div>
+
+      <button id="sendProof">Enviar comprobante</button>
+      <p id="payMsg" class="muted"></p>
+    </section>`;
+
+  $("#createPayment").onclick = async () => {
+    try {
+      let d = await api("/api/payment", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          plan_code:selectedPlan,
+          method:$("#method").value
+        })
+      });
+
+      paymentId = d.payment_id;
+
+      $("#paymentInfo").innerHTML =
+        d.method === "LemonCash"
+        ? `<p>Pago LemonCash.
+           <a href="${esc(d.lemon_qr_url)}" target="_blank" rel="noopener">Abrir QR</a></p>`
+        : `<p>Red BEP20</p><code>${esc(d.usdt_wallet || "")}</code>`;
+
+      $("#payMsg").textContent =
+        "Solicitud creada. Realiza el pago y adjunta tu comprobante.";
+
+    } catch(e) {
+      $("#payMsg").textContent = e.message;
+    }
+  };
+
+  $("#sendProof").onclick = async () => {
+    try {
+      if (!paymentId) throw Error("Primero crea la solicitud de pago.");
+
+      let f = $("#proof").files[0];
+      if (!f) throw Error("Selecciona el comprobante.");
+
+      let fd = new FormData();
+      fd.append("file",f);
+
+      let d = await api(`/api/payment/${paymentId}/proof`, {
+        method:"POST",
+        body:fd
+      });
+
+      $("#payMsg").textContent = d.message;
+
+    } catch(e) {
+      $("#payMsg").textContent = e.message;
+    }
+  };
+}
+
+async function historyView(c) {
+  try {
+    let d = await api("/api/history");
+
+    c.innerHTML = `
+      <section class="panel">
+        <h2>Historial de pagos</h2>
+        ${d.payments.length
+          ? d.payments.map(x => `
+            <div class="stat">
+              Pago #${x.id} · ${esc(x.plan_code)}
+              <p class="muted">${esc(x.method)} · ${esc(x.status)}</p>
+            </div>
+          `).join("")
+          : "<p class='muted'>Todavía no tienes pagos.</p>"
+        }
+      </section>`;
+
+  } catch(e) {
+    c.innerHTML = `<section class="panel">${esc(e.message)}</section>`;
+  }
+}
+
+async function logout() {
+  await api("/api/logout",{method:"POST"});
+  location.reload();
+}
+</script>
+</body>
+</html>
